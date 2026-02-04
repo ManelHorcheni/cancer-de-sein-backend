@@ -93,4 +93,10 @@ public class User implements UserDetails {
     public boolean isEnabled() {
         return enabled;
     }
+
+    // Ajoutez cette méthode dans User.java
+    @Override
+    public String getUsername() {
+        return this.email; // Pour Spring Security
+    }
 }

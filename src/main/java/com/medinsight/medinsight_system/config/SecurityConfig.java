@@ -49,19 +49,15 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                // CORS et CSRF
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
-
-                // Session stateless
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-                // Règles d'autorisation
                 .authorizeHttpRequests(auth -> auth
-                        // ENDPOINTS PUBLICS - NE NÉCESSITENT AUCUNE AUTHENTIFICATION
+                        // ENDPOINTS PUBLICS
                         .requestMatchers("/api/auth/login").permitAll()
-                        .requestMatchers("/api/auth/register").permitAll()  // ← PUBLIC
+                        .requestMatchers("/api/auth/register").permitAll()
                         .requestMatchers("/api/auth/public/**").permitAll()
                         .requestMatchers("/api/auth/verify-streamlit-token").permitAll()
                         .requestMatchers("/api/setup/**").permitAll()
@@ -70,13 +66,13 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**").permitAll()
                         .requestMatchers("/v3/api-docs/**").permitAll()
 
-                        // ENDPOINTS PROTÉGÉS
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/auth/users/**").hasRole("ADMIN") // Seulement users/ (liste, delete, etc.)
-                        .requestMatchers("/api/doctor/**").hasRole("DOCTOR")
-                        .requestMatchers("/api/patient/**").hasRole("PATIENT")
+                        // IMPORTANT: Les endpoints de diagnostic et patients sont protégés
+                        .requestMatchers("/api/ai-diagnosis/**").authenticated()
+                        .requestMatchers("/diagnostics/**").authenticated()
+                        .requestMatchers("/patients/**").authenticated()
+                        .requestMatchers("/doctors/**").authenticated()
 
-                        // Tout le reste nécessite une authentification
+                        // Reste de la configuration...
                         .anyRequest().authenticated()
                 )
 
@@ -84,7 +80,7 @@ public class SecurityConfig {
                 .authenticationProvider(authenticationProvider());
 
         // Pour H2 Console (désactiver frameOptions)
-        http.headers(headers -> headers.frameOptions(frameOptions -> frameOptions.disable()));
+        //http.headers(headers -> headers.frameOptions(frameOptions -> frameOptions.disable()));
 
         return http.build();
     }

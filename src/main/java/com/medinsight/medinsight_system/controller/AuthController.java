@@ -4,6 +4,7 @@ import com.medinsight.medinsight_system.dto.AuthRequestDTO;
 import com.medinsight.medinsight_system.dto.AuthResponseDTO;
 import com.medinsight.medinsight_system.dto.RegisterRequestDTO;
 import com.medinsight.medinsight_system.dto.UserResponseDTO;
+import com.medinsight.medinsight_system.model.User;
 import com.medinsight.medinsight_system.repository.UserRepository;
 import com.medinsight.medinsight_system.service.AuthService;
 import jakarta.validation.Valid;
@@ -11,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
@@ -114,11 +116,26 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
     }
 
-    // GET: Récupérer l'utilisateur courant (PROTÉGÉ)
+    // Récupérer l'utilisateur courant
     @GetMapping("/me")
-    public ResponseEntity<UserResponseDTO> getCurrentUser() {
-        String email = SecurityContextHolder.getContext().getAuthentication().getName();
-        // TODO: Implémenter la logique pour récupérer l'utilisateur
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+    public ResponseEntity<UserResponseDTO> getCurrentUser(Authentication authentication) {
+        String email = authentication.getName();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+
+        // Convertir en DTO
+        UserResponseDTO dto = new UserResponseDTO();
+        dto.setId(user.getId());
+        dto.setFirstName(user.getFirstName());
+        dto.setLastName(user.getLastName());
+        dto.setEmail(user.getEmail());
+        dto.setRole(user.getRole().name());
+        dto.setPhone(user.getPhone());
+        dto.setAddress(user.getAddress());
+        dto.setEnabled(user.isEnabled());
+        dto.setCreatedAt(user.getCreatedAt());
+
+        return ResponseEntity.ok(dto);
     }
 }
